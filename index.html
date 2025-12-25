@@ -1,1 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NamePatterns — MVP (22 Arcana)</title>
+  <style>
+    :root{
+      --bg:#0b0f1a; --text:#e9eefc; --muted:#9aa7c4;
+      --border:rgba(255,255,255,.10); --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: radial-gradient(1200px 600px at 20% 0%, rgba(123,82,255,.25), transparent 60%),
+                  radial-gradient(900px 600px at 90% 30%, rgba(0,190,255,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      display:flex; align-items:center; justify-content:center;
+      padding:22px;
+    }
+    .wrap{
+      width:min(920px, 100%);
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid var(--border);
+      border-radius:calc(var(--radius) + 6px);
+      box-shadow:var(--shadow);
+      padding:28px;
+      backdrop-filter: blur(10px);
+    }
+    header{display:flex; flex-direction:column; gap:8px; margin-bottom:18px;}
+    h1{margin:0; font-size:44px; letter-spacing:.2px; line-height:1.05;}
+    .sub{margin:0; color:var(--muted); font-size:16px;}
+    .controls{display:flex; gap:12px; margin-top:16px; align-items:stretch;}
+    .input{
+      flex:1;
+      background:rgba(255,255,255,.03);
+      border:1px solid var(--border);
+      color:var(--text);
+      padding:14px;
+      border-radius:14px;
+      outline:none;
+      font-size:16px;
+    }
+    .input:focus{border-color:rgba(255,255,255,.26);}
+    .btn{
+      border:1px solid rgba(255,255,255,.18);
+      background:linear-gradient(180deg, rgba(123,82,255,.35), rgba(123,82,255,.15));
+      color:var(--text);
+      padding:14px 16px;
+      border-radius:14px;
+      font-size:16px;
+      cursor:pointer;
+      min-width:170px;
+      user-select:none;
+    }
+    .btn:hover{filter:brightness(1.06); border-color:rgba(255,255,255,.28);}
+    .btn:active{transform:translateY(1px);}
+    .result{
+      margin-top:18px; padding:18px;
+      border-radius:var(--radius);
+      border:1px solid var(--border);
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      display:none;
+    }
+    .result.show{display:block;}
+    .result-head{
+      display:flex; flex-wrap:wrap;
+      align-items:baseline; justify-content:space-between;
+      gap:10px; margin-bottom:12px;
+    }
+    .result-title{margin:0; font-size:18px; letter-spacing:.2px;}
+    .result-meta{color:var(--muted); font-size:13px;}
+    .cards{display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;}
+    .card{
+      background:rgba(0,0,0,.18);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:14px;
+      min-height:116px;
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .card h3{
+      margin:0; font-size:14px;
+      color:var(--muted); font-weight:650; letter-spacing:.2px;
+      text-transform:uppercase;
+    }
+    .level{margin:0; font-size:22px; font-weight:750; letter-spacing:.2px;}
+    .bar{
+      position:relative; height:10px; border-radius:999px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+      overflow:hidden;
+    }
+    .bar .fill{
+      position:absolute; inset:0;
+      width:33.333%;
+      background:linear-gradient(90deg, rgba(0,190,255,.55), rgba(123,82,255,.55));
+      border-right:1px solid rgba(255,255,255,.22);
+    }
+    .ticks{display:flex; justify-content:space-between; margin-top:8px; color:rgba(154,167,196,.85); font-size:12px; user-select:none;}
+    .insight{
+      margin-top:14px;
+      padding-top:12px;
+      border-top:1px dashed rgba(255,255,255,.12);
+      font-size:15px;
+      line-height:1.45;
+      color:#f1f4ff;
+    }
+    .insight b{font-weight:650;}
+    footer{margin-top:14px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; color:rgba(154,167,196,.85); font-size:12.5px;}
+    .pill{padding:6px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.03);}
+    @media (max-width:740px){
+      h1{font-size:36px;}
+      .controls{flex-direction:column;}
+      .btn{min-width:auto; width:100%;}
+      .cards{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>NamePatterns</h1>
+      <p class="sub">An experimental tool for exploring patterns in names.</p>
+      <div class="controls">
+        <input id="inp" class="input" type="text" inputmode="text" autocomplete="off" placeholder="Enter a name or a word" />
+        <button id="btn" class="btn" type="button">Explore patterns</button>
+      </div>
+    </header>
+
+    <section id="result" class="result" aria-live="polite">
+      <div class="result-head">
+        <h2 class="result-title">Pattern Map</h2>
+        <div id="meta" class="result-meta"></div>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <h3>Structure</h3>
+          <p id="v1" class="level">—</p>
+          <div class="bar"><div id="f1" class="fill"></div></div>
+          <div class="ticks"><span>Low</span><span>Mid</span><span>High</span></div>
+        </div>
+        <div class="card">
+          <h3>Balance</h3>
+          <p id="v2" class="level">—</p>
+          <div class="bar"><div id="f2" class="fill"></div></div>
+          <div class="ticks"><span>Low</span><span>Mid</span><span>High</span></div>
+        </div>
+        <div class="card">
+          <h3>Direction</h3>
+          <p id="v3" class="level">—</p>
+          <div class="bar"><div id="f3" class="fill"></div></div>
+          <div class="ticks"><span>Low</span><span>Mid</span><span>High</span></div>
+        </div>
+      </div>
+
+      <div id="insight" class="insight"></div>
+    </section>
+
+    <footer>
+      <span class="pill">22 Arcana only • Experimental • No predictions</span>
+      <span class="pill">MVP — single screen</span>
+    </footer>
+  </main>
+
+  <script>
+    const INSIGHT = {
+      "2-2-2":"This name frames a person as internally coherent, balanced, and naturally directed in expression.",
+      "2-2-1":"Through this name, expression appears stable and balanced, with moderate directional emphasis.",
+      "2-2-0":"This name emphasizes internal balance and structure, with little pressure toward action.",
+      "2-1-2":"Through this name, a person appears structured, with a clear but flexible internal direction.",
+      "2-1-1":"This name frames a structured yet adaptable way of expressing oneself.",
+      "2-1-0":"Through this name, expression appears ordered but inwardly restrained.",
+      "2-0-2":"This name emphasizes strong inner structure with noticeable internal tension toward action.",
+      "2-0-1":"Through this name, expression appears rigid, with uneven internal balance.",
+      "2-0-0":"This name frames a strongly structured but self-contained form of expression.",
+      "1-2-2":"Through this name, expression appears balanced, with an emerging sense of direction.",
+      "1-2-1":"This name frames an even and adaptive way of presenting oneself.",
+      "1-2-0":"Through this name, expression appears balanced but softly structured.",
+      "1-1-2":"This name emphasizes a moderate structure with a noticeable directional pull.",
+      "1-1-1":"Through this name, expression appears neutral, flexible, and adaptive.",
+      "1-1-0":"This name frames a soft structure with minimal directional pressure.",
+      "1-0-2":"Through this name, expression appears flexible, with internal contrast and movement.",
+      "1-0-1":"This name frames an uneven but adaptable form of expression.",
+      "1-0-0":"Through this name, expression appears loose and weakly centered.",
+      "0-2-2":"This name emphasizes balance, with a strong push toward outward direction.",
+      "0-2-1":"Through this name, expression appears balanced but weakly structured.",
+      "0-2-0":"This name frames balance without a dominant structural core.",
+      "0-1-2":"Through this name, expression appears unstable, with noticeable directional pressure.",
+      "0-1-1":"This name frames a diffuse and uncentered form of expression.",
+      "0-1-0":"Through this name, expression appears weakly structured and internally scattered.",
+      "0-0-2":"This name emphasizes fluid expression with a strong drive toward action.",
+      "0-0-1":"Through this name, expression appears dispersed, with partial directional focus.",
+      "0-0-0":"This name frames a highly unstable and unstructured mode of expression."
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const RU="АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ", EN="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const RU_VOW="АЕЁИОУЫЭЮЯ", EN_VOW="AEIOUY";
+
+    function detectLang(s){ s=(s||"").toUpperCase(); for(const c of s){ if(RU.includes(c)) return "RU"; } return "EN"; }
+    function normText(s){ return (s||"").trim().replace(/\s+/g," "); }
+    function letterVal(c,l){ if(l==="RU"){const i=RU.indexOf(c); return i>=0?i+1:0;} const i=EN.indexOf(c); return i>=0?i+1:0; }
+    function lettersOnly(s,l){ const up=(s||"").toUpperCase(); const ok=l==="RU"?RU:EN; let o=[]; for(const c of up){ if(ok.includes(c)) o.push(c);} return o;}
+    function sumLetters(a,l){ let s=0; for(const c of a) s+=letterVal(c,l); return s;}
+    function arc22FromSum(t){ const m=t%22; return m===0?22:m;}
+    function initialsSum(s,l){ const w=(s||"").trim().split(/\s+/).filter(Boolean); let sum=0; const ok=l==="RU"?RU:EN;
+      for(const x of w){ const up=x.toUpperCase(); for(const c of up){ if(ok.includes(c)){ sum+=letterVal(c,l); break; } } } return sum;}
+    function circularDist22(a,b){ const d=Math.abs(a-b); return Math.min(d,22-d);}
+    function applyCard(i,v,f){ const L=["Low","Mid","High"]; v.textContent=L[i]||"Mid"; const W=["33.333%","66.666%","100%"]; f.style.width=W[i]||W[1];}
+
+    function structureLevel(letters, arcList){
+      const n=letters.length||1, uniq=new Set(letters).size, rep=1-(uniq/n);
+      const freq=new Map(); for(const a of arcList) freq.set(a,(freq.get(a)||0)+1);
+      let maxf=1; for(const v of freq.values()) maxf=Math.max(maxf,v);
+      const conc=maxf/arcList.length;
+      const score=(rep*0.55)+(Math.max(0,(conc-0.25)/0.75)*0.45);
+      if(score>=0.62) return 2; if(score>=0.36) return 1; return 0;
+    }
+    function balanceLevel(letters, lang, aT, aI, aW){
+      const vow=lang==="RU"?RU_VOW:EN_VOW; let v=0; for(const c of letters){ if(vow.includes(c)) v++; }
+      const c=Math.max(0,letters.length-v), ratio=(v+c)?(v/(v+c)):0.5;
+      const balanceScore=1-Math.min(1,Math.abs(ratio-0.5)/0.5);
+      const dTI=circularDist22(aT,aI);
+      let avgDW=0; if(aW.length){ let s=0; for(const aw of aW) s+=circularDist22(aT,aw); avgDW=s/aW.length; }
+      const closeTI=1-(dTI/11), closeW=1-(avgDW/11);
+      const score=(balanceScore*0.45)+(closeTI*0.35)+(closeW*0.20);
+      if(score>=0.70) return 2; if(score>=0.46) return 1; return 0;
+    }
+    function directionLevel(aT,aI){
+      const d=circularDist22(aT,aI), edge=(aT<=4)||(aT>=19), contrast=d/11;
+      const score=(edge?0.42:0.22)+(contrast*0.78);
+      if(score>=0.70) return 2; if(score>=0.42) return 1; return 0;
+    }
+
+    function run(){
+      const raw=normText($("inp").value); if(!raw) return;
+      const lang=detectLang(raw);
+      const letters=lettersOnly(raw,lang);
+      const words=raw.split(/\s+/).filter(Boolean);
+
+      const totalSum=sumLetters(letters,lang), aT=arc22FromSum(totalSum);
+      const initSum=initialsSum(raw,lang), aI=arc22FromSum(initSum);
+      const aW=words.map(w=>arc22FromSum(sumLetters(lettersOnly(w,lang),lang)));
+      const arcList=[aT,aI,...aW];
+
+      const sL=structureLevel(letters,arcList);
+      const bL=balanceLevel(letters,lang,aT,aI,aW);
+      const dL=directionLevel(aT,aI);
+
+      applyCard(sL,$("v1"),$("f1"));
+      applyCard(bL,$("v2"),$("f2"));
+      applyCard(dL,$("v3"),$("f3"));
+
+      const key=`${sL}-${bL}-${dL}`;
+      $("insight").innerHTML = "<b>Expression Insight:</b> " + (INSIGHT[key]||"");
+      $("meta").textContent = `Input: “${raw}”`;
+      $("result").classList.add("show");
+    }
+
+    $("btn").addEventListener("click", run);
+    $("inp").addEventListener("keydown", e=>{ if(e.key==="Enter") run(); });
+  </script>
+</body>
+</html>
 
